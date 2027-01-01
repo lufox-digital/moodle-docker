@@ -64,6 +64,17 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["dhi.io/mariadb"],
       "overridePackageName": "mariadb"
+    },
+    {
+      "description": "MariaDB 13 is a rolling release with support until 2027-03-31; 12.3 is the long-term release, supported until 2029-06-12. Lift this when the next long-term release is out. compose.yml names the image twice, and both have to change together.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["dhi.io/mariadb", "mariadb"],
+      "allowedVersions": "<13"
+    },
+    {
+      "description": "One pull request to the newest version, not one for each major: both would change the same line.",
+      "matchPackageNames": ["ghcr.io/lufox-digital/ofelia"],
+      "separateMajorMinor": false
     }
   ]
 }
