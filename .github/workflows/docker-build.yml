@@ -308,6 +308,11 @@ jobs:
             fi
           done
 
+      # An empty database is left alone by the entrypoint, and cron.php stops
+      # with "Error reading from database" until Moodle is installed in it.
+      - name: Install Moodle
+        run: make install ADMIN_PASS="Ci-${GITHUB_RUN_ID}-x" ADMIN_EMAIL='admin@example.com'
+
       - name: Test web access
         run: |
           sleep 15  # Give services time to settle
@@ -360,13 +365,20 @@ jobs:
 
       - name: Test Ofelia cron
         run: |
-          sleep 65  # Wait for cron to run at least once
-          if docker compose logs ofelia | grep -q "Job executed"; then
-            echo "Ofelia cron is executing"
-          else
-            echo "Warning: Ofelia cron not executed yet (may need more time)"
-            docker compose logs ofelia
-          fi
+          # The job runs every minute. The log lines of earlier runs, before
+          # the installation, say "failed: true", so wait for a good one.
+          finished='moodle-cron.*Finished in.*failed: false'
+          for _ in $(seq 1 30); do
+            docker compose logs ofelia > ofelia.log
+            if grep -qE "$finished" ofelia.log; then
+              grep -E "$finished" ofelia.log | tail -n 1
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Ofelia did not finish a cron run without an error in 5 minutes"
+          cat ofelia.log
+          exit 1
 
       - name: Show service logs
         if: always()
