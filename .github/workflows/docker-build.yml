@@ -9,6 +9,9 @@ on:
     - cron: '0 6 * * 1'  # Weekly security rebuild
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   MOODLE_VERSION: "5.3.2"
 
