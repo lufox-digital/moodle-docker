@@ -207,7 +207,7 @@ jobs:
             fail "nginx accepts a configuration without a certificate"
           fi
           cat log
-          grep 'is read-only and holds no cert.pem' log
+          grep 'holds no cert.pem and key.pem, and creating them failed' log
           grep 'cannot load certificate' log
 
       - name: Verify Brotli module
