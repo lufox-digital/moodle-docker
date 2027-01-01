@@ -47,8 +47,11 @@ LABEL maintainer="Lufox Digital GmbH"
 LABEL org.opencontainers.image.source="https://github.com/lufox-digital/moodle-docker"
 LABEL description="nginx with Brotli, HTTP/2, and HTTP/3 for Moodle 5.x"
 
-# Install runtime dependencies
-RUN apk add --no-cache \
+# Install runtime dependencies. `apk upgrade` brings in the fixes that Alpine
+# published after the base image was built. nginx itself stays at the version
+# that the brotli modules were compiled for, because the base image pins it.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache \
     brotli-libs \
     curl \
     openssl
