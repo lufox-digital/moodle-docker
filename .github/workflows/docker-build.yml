@@ -178,6 +178,35 @@ jobs:
           docker run --rm --add-host moodle:127.0.0.1 moodle-nginx:test nginx -t
           echo "Nginx configuration is valid"
 
+      - name: Verify the self-signed certificate
+        run: |
+          key() {
+            docker run --rm "$@" moodle-nginx:test sh -c '
+              /docker-entrypoint.d/40-self-signed-certificate.sh >/dev/null && sha256sum < /etc/nginx/ssl/key.pem'
+          }
+          fail() { echo "::error::$1"; exit 1; }
+
+          docker run --rm --entrypoint sh moodle-nginx:test -c 'test ! -e /etc/nginx/ssl/key.pem' \
+            || fail "The image holds a key"
+
+          first=$(key)
+          second=$(key)
+          if [ -z "$first" ] || [ "$first" = "$second" ]; then fail "Two containers share a key"; fi
+
+          mkdir own empty
+          echo own | tee own/key.pem > own/cert.pem
+          if [ "$(key -v "$PWD/own:/etc/nginx/ssl:ro")" != "$(sha256sum < own/key.pem)" ]; then
+            fail "A mounted key was replaced"
+          fi
+
+          if docker run --rm -v "$PWD/empty:/etc/nginx/ssl:ro" --add-host moodle:127.0.0.1 \
+            moodle-nginx:test nginx -t > log 2>&1; then
+            fail "nginx accepts a configuration without a certificate"
+          fi
+          cat log
+          grep 'is read-only and holds no cert.pem' log
+          grep 'cannot load certificate' log
+
       - name: Verify Brotli module
         run: |
           # Check brotli module is loaded
