@@ -210,6 +210,34 @@ jobs:
           grep 'holds no cert.pem and key.pem, and creating them failed' log
           grep 'cannot load certificate' log
 
+      - name: Verify the refused paths
+        run: |
+          # No PHP and no files behind nginx: a path that reaches the PHP
+          # location ends in a 5xx, a refused path in a 404.
+          docker run -d --name refused-paths --add-host moodle:127.0.0.1 -p 127.0.0.1:18080:80 moodle-nginx:test
+          trap 'docker rm -f refused-paths >/dev/null' EXIT
+          curl -sS --retry 10 --retry-delay 1 --retry-connrefused --retry-all-errors \
+            -o /dev/null http://127.0.0.1:18080/vendor/
+          result=0
+          check() {
+            code=$(curl -sS --path-as-is -o /dev/null -w '%{http_code}' "http://127.0.0.1:18080$2")
+            echo "$code $2"
+            case "$1:$code" in
+              refused:404 | php:5??) ;;
+              *) echo "::error::$2 answers $code, expected: $1"; result=1 ;;
+            esac
+          }
+          for path in /lib/tests/a.php /lib/tests/a.php/x /lib/tests/a.php/tests/x /lib/tests/fixtures/a.txt \
+            /vendor/a/b.php /vendor/a/b.php/x /node_modules/a/b.php/x /.git/config /lib/.a/b.php/x \
+            /readme.txt /lib/db/install.xml; do
+            check refused "$path"
+          done
+          for path in /index.php /pluginfile.php/1/course/readme.pdf /pluginfile.php/1/mod/tests/a.pdf \
+            /pluginfile.php/1/vendor/a.pdf /pluginfile.php/1/.a/b.pdf /admin/tool/behat/index.php; do
+            check php "$path"
+          done
+          exit "$result"
+
       - name: Verify Brotli module
         run: |
           # Check brotli module is loaded
