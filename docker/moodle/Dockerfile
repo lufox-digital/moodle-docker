@@ -19,9 +19,12 @@ ARG RUNTIME_DEPS="bash curl git unzip \
     fcgi"
 
 # Install dependencies and PHP extensions; the PECL ones with PIE from Packagist,
-# since pecl.php.net is deprecated and its downloads fail
+# since pecl.php.net is deprecated and its downloads fail. `apk add` leaves the
+# packages of the base image as they are, so `apk upgrade` brings in the fixes
+# that Alpine published after the base image was built.
 RUN --mount=type=bind,from=ghcr.io/php/pie:1.6.4-bin@sha256:884a8acc7c2ead5091d93aa584d2af7f339ece214071c0abc80e0dae29093747,source=/pie,target=/usr/local/bin/pie \
-    apk add --no-cache $RUNTIME_DEPS $BUILD_DEPS \
+    apk upgrade --no-cache \
+    && apk add --no-cache $RUNTIME_DEPS $BUILD_DEPS \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-configure ldap \
     && docker-php-ext-install -j"$(nproc)" \
