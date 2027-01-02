@@ -47,9 +47,15 @@ generating web server config from it. When core adds a pattern, add it here.
 
 Two constraints those rules must keep:
 
-- Every rule carries `(?!.*\.php/)`. Moodle serves user content through slash
-  arguments on a script, so `/pluginfile.php/.../readme.pdf` and a course
-  folder named `behat` are ordinary downloads.
+- Slash arguments on a script are user content: `/pluginfile.php/.../readme.pdf`
+  and a course folder named `tests` are ordinary downloads. A rule for a
+  directory at any depth looks at the part before the first `.php/` only
+  (`^((?!\.php/).)*/tests/`), so a script inside the directory stays refused
+  with slash arguments too. The rule for dot-files and dot-directories has the
+  same form. The rule for `vendor` and `node_modules` is anchored at the web
+  root (`^/(vendor|node_modules)/`) and needs no such part; do not widen it to
+  other depths. Every other rule for a file name carries `(?!.*\.php/)`. The
+  CI step "Verify the refused paths" checks both directions.
 - Refuse the `tests/` tree rather than anything named `behat` or `fixtures`.
   `admin/tool/behat` is an admin tool whose stylesheet and JavaScript are
   served.
