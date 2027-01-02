@@ -60,12 +60,9 @@ COPY --from=builder /tmp/ngx_http_brotli_static_module.so /usr/lib/nginx/modules
 # Create SSL directory
 RUN mkdir -p /etc/nginx/ssl
 
-# Generate self-signed certificate for development
+# Creates a self-signed certificate at start when none is mounted.
 # Production deployments should mount real certificates
-RUN openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-    -keyout /etc/nginx/ssl/key.pem \
-    -out /etc/nginx/ssl/cert.pem \
-    -subj "/CN=localhost/O=Moodle Docker/C=DE"
+COPY --chmod=755 40-self-signed-certificate.sh /docker-entrypoint.d/
 
 # Copy nginx configuration
 COPY nginx.conf /etc/nginx/nginx.conf
